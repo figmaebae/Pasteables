@@ -6,6 +6,7 @@ import AuthProvider from "@/components/AuthProvider";
 import "./globals.css";
 import "./landing.css";
 import "./pay.css";
+import "./sticker.css";
 
 const mont = Montserrat({ subsets: ["latin"], weight: "800", variable: "--f-mont", display: "swap" });
 const brico = Bricolage_Grotesque({ subsets: ["latin"], weight: ["700", "800"], variable: "--f-brico", display: "swap" });

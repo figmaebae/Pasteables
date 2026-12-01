@@ -53,11 +53,53 @@ function outlineBody(svg: string, k: number, ink: string) {
     });
     return svg.slice(0, a) + body + svg.slice(b);
 }
+/**
+ * Centre of a path's bounding box, read command by command. Arc commands carry radii and flags that are not coordinates, and H/V commands
+ * carry a single number, so pairing up every number in the path puts the centre in the wrong place.
+ */
+function pathCentre(d: string): [number, number] {
+    const xs: number[] = [];
+    const ys: number[] = [];
+    let cx = 0;
+    let cy = 0;
+    const add = (x: number, y: number) => {
+        xs.push(x);
+        ys.push(y);
+        cx = x;
+        cy = y;
+    };
+    const per: Record<string, number> = { M: 2, L: 2, T: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, A: 7, Z: 0 };
+    for (const m of d.matchAll(/([a-zA-Z])([^a-zA-Z]*)/g)) {
+        const cmd = m[1];
+        const up = cmd.toUpperCase();
+        const rel = cmd !== up;
+        const nums = (m[2].match(/-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi) ?? []).map(Number);
+        const size = per[up];
+        if (size === undefined || size === 0) continue;
+        for (let i = 0; i + size <= nums.length; i += size) {
+            const a = nums.slice(i, i + size);
+            const ox = rel ? cx : 0;
+            const oy = rel ? cy : 0;
+            if (up === "H") add(a[0] + ox, cy);
+            else if (up === "V") add(cx, a[0] + oy);
+            else if (up === "A") add(a[5] + ox, a[6] + oy);
+            else {
+                for (let j = 0; j + 1 < a.length - 2; j += 2) {
+                    xs.push(a[j] + ox);
+                    ys.push(a[j + 1] + oy);
+                }
+                add(a[a.length - 2] + ox, a[a.length - 1] + oy);
+            }
+        }
+    }
+    if (!xs.length) return [0, 0];
+    return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+}
 /** Scale each eye around its own centre. Looks for the <g id="Eyes"> group every character has. */
 function scaleEyes(svg: string, k?: number) {
     if (!k || k === 1)
         return svg;
-    return svg.replace(/<g id="Eyes">([\s\S]*?)<\/g>/, (whole: string, inner: string) => {
+    return svg.replace(/<g id="Eyes">([\s\S]*?)<\/g>/g, (whole: string, inner: string) => {
         const els = inner.match(/<(circle|ellipse|path|rect)\b[^>]*?(?:\/>|><\/\1>)/g);
         if (!els || !els.length)
             return whole;
@@ -79,12 +121,7 @@ function scaleEyes(svg: string, k?: number) {
             const cy = e.match(/ cy="(-?[\d.]+)"/);
             if (cx && cy)
                 return [parseFloat(cx[1]), parseFloat(cy[1])];
-            const n = ((e.match(/ d="([^"]*)"/) ?? [])[1] ?? "").match(/-?\d*\.?\d+/g)?.map(Number) ?? [];
-            const xs = n.filter((_, i) => i % 2 === 0);
-            const ys = n.filter((_, i) => i % 2 === 1);
-            if (!xs.length || !ys.length)
-                return [0, 0];
-            return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+            return pathCentre(((e.match(/ d="([^"]*)"/) ?? [])[1] ?? ""));
         });
         const mid = centres.reduce((a, c) => a + c[0], 0) / centres.length;
         const sides: string[][] = [[], []];

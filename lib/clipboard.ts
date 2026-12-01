@@ -52,3 +52,29 @@ export async function copyGated(gate: Promise<boolean>, text: string): Promise<"
   if (!(await gate)) return "denied";
   return (await copyText(text)) ? "ok" : "blocked";
 }
+
+/** Save a blob (an image, say) as a file in the browser. */
+export function downloadBlob(filename: string, blob: Blob) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Copy a PNG to the clipboard. The image is made while the copy starts, so the browser still counts it as part of the click. Returns whether it worked. */
+export async function copyPng(make: Promise<Blob>): Promise<boolean> {
+  if (typeof ClipboardItem === "undefined" || !navigator.clipboard?.write) {
+    await make.catch(() => {});
+    return false;
+  }
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": make })]);
+    return true;
+  } catch {
+    return false;
+  }
+}

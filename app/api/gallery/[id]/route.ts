@@ -5,7 +5,7 @@ import type { Gallery } from "@/lib/types";
 
 export const runtime = "nodejs";
 
-// The pack data lives only on the server. A visitor gets the stickers they are allowed to use and nothing else.
+// Pack data is served through here. Every sticker is shown; the ones a visitor has no access to come marked `locked`, and the page will not copy them.
 const LOADERS: Record<string, () => Promise<Gallery>> = {
   mascot: () => import("@/data/gallery-mascot.json").then((m) => m.default as unknown as Gallery),
   emoticons: () => import("@/data/gallery-emoticons.json").then((m) => m.default as unknown as Gallery),
@@ -32,7 +32,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
       ...gallery,
       sections: gallery.sections.map((s) => ({
         ...s,
-        tiles: s.tiles.map((t) => (free && n++ < FREE_STICKERS ? t : { name: t.name, svg: "", locked: true })),
+        tiles: s.tiles.map((t) => (free && n++ < FREE_STICKERS ? t : { ...t, locked: true })),
       })),
     };
     return json({ gallery: redacted, access: false });

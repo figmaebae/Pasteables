@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { useAuth } from "./AuthProvider";
 import { FREE_ICONS_PER_DAY, FREE_STICKERS } from "@/lib/access-config";
 import type { AccessInfo } from "@/lib/access-config";
-import { copyText } from "@/lib/clipboard";
 import type { Gallery } from "@/lib/types";
 
 export type UpgradeReason = "icons" | "pack" | "menu";
@@ -48,7 +47,6 @@ export default function AccessProvider({ children }: { children: ReactNode }) {
   const [reason, setReason] = useState<UpgradeReason>("menu");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState({ text: "", show: false });
   const dialog = useRef<HTMLDialogElement>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -167,16 +165,20 @@ export default function AccessProvider({ children }: { children: ReactNode }) {
     void goCheckout();
   };
 
-  // Coming back from Dodo: ?payment_id=…&status=… is added to the return address. The server checks the payment itself.
-  const returning = useRef<string | null>(null);
+  // Coming back from Dodo: ?payment_id=…&status=… (one-time) or ?subscription_id=…&status=… (monthly) is added to the
+  // return address. The server checks the purchase itself.
+  const returning = useRef<{ payment_id: string } | { subscription_id: string } | null>(null);
   useEffect(() => {
     const q = new URLSearchParams(location.search);
-    const p = q.get("payment_id");
-    if (p && q.get("checkout") === "return") returning.current = p;
+    if (q.get("checkout") !== "return") return;
+    const sub = q.get("subscription_id");
+    const pay = q.get("payment_id");
+    if (sub) returning.current = { subscription_id: sub };
+    else if (pay) returning.current = { payment_id: pay };
   }, []);
   useEffect(() => {
-    const pid = returning.current;
-    if (!pid || loading) return;
+    const bought = returning.current;
+    if (!bought || loading) return;
     const clean = () => {
       returning.current = null;
       try {
@@ -196,14 +198,12 @@ export default function AccessProvider({ children }: { children: ReactNode }) {
     returning.current = null;
     (async () => {
       try {
-        const r = await fetch("/api/checkout/confirm", { method: "POST", headers: { "Content-Type": "application/json", ...(await headers()) }, body: JSON.stringify({ payment_id: pid }) });
+        const r = await fetch("/api/checkout/confirm", { method: "POST", headers: { "Content-Type": "application/json", ...(await headers()) }, body: JSON.stringify(bought) });
         const d = (await r.json()) as AccessInfo & { error?: string };
         clean();
         if (r.ok && d.active) {
           setInfo(d);
           say("You're in. Everything on Pasteables is unlocked.");
-          setReason("menu");
-          setOpen(true);
         } else say(d.error ?? "We couldn't confirm that payment yet. Refresh in a minute.");
       } catch {
         clean();
@@ -229,24 +229,6 @@ export default function AccessProvider({ children }: { children: ReactNode }) {
             <>
               <h2 id="up-title">You have full access</h2>
               <p className="auth-sub">Every sticker, every icon, and everything added later is yours to customize and copy.</p>
-              {info?.licenseKey ? (
-                <div className="up-key">
-                  <span>Your license key</span>
-                  <code>{info.licenseKey}</code>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (await copyText(info.licenseKey!)) {
-                        setCopied(true);
-                        setTimeout(() => setCopied(false), 1500);
-                      }
-                    }}
-                  >
-                    {copied ? "Copied" : "Copy key"}
-                  </button>
-                  <small>It's tied to {info.email}. Sign in with that account on any device to use it.</small>
-                </div>
-              ) : null}
             </>
           ) : (
             <>

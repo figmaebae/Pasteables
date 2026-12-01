@@ -35,7 +35,12 @@ interface EntitlementDoc {
   status: "active" | "inactive";
   createdAt: number;
   checkedAt?: number;
+  /** Set when the money was returned (refund or lost dispute). Such a purchase never comes back by itself. */
+  revokedAt?: number;
 }
+
+/** Subscription states that keep access: running, or a renewal that is still being retried. */
+export const LIVE_SUBSCRIPTION = ["active", "on_hold", "past_due"];
 
 const ent = (email: string) => db().collection("entitlements").doc(email.toLowerCase());
 
@@ -54,11 +59,12 @@ export async function getEntitlement(email: string): Promise<{ active: boolean; 
   const snap = await ent(email).get();
   if (!snap.exists) return { active: false };
   const e = snap.data() as EntitlementDoc;
+  if (e.revokedAt) return { active: false, plan: e.plan };
   if (e.plan === "lifetime") return { active: e.status === "active", plan: "lifetime", licenseKey: e.licenseKey };
   if (e.subscriptionId && (!e.checkedAt || Date.now() - e.checkedAt > HOUR)) {
     try {
       const sub = (await dodo().subscriptions.retrieve(e.subscriptionId)) as unknown as { status?: string };
-      const active = sub.status === "active" || sub.status === "on_hold";
+      const active = LIVE_SUBSCRIPTION.includes(sub.status ?? "");
       await ent(email).update({ status: active ? "active" : "inactive", checkedAt: Date.now() });
       return { active, plan: "monthly", licenseKey: e.licenseKey };
     } catch {
@@ -68,15 +74,25 @@ export async function getEntitlement(email: string): Promise<{ active: boolean; 
   return { active: e.status === "active", plan: "monthly", licenseKey: e.licenseKey };
 }
 
-export async function grantEntitlement(who: Who, plan: Plan, paymentId: string, subscriptionId?: string) {
+/**
+ * Records a purchase. Safe to call any number of times for the same purchase (the buyer returning and Dodo's webhook both do).
+ * `paidAt` is when the money behind this call was taken, used to restore a monthly plan that is paid again after a refund.
+ */
+export async function grantEntitlement(who: Who, plan: Plan, paymentId: string, subscriptionId?: string, paidAt?: number) {
   const ref = ent(who.email);
   const snap = await ref.get();
   if (snap.exists) {
     const cur = snap.data() as EntitlementDoc;
-    // A lifetime purchase is never replaced by a monthly one, and a repeat confirmation changes nothing.
-    if (cur.plan === "lifetime" || cur.paymentId === paymentId) {
-      if (cur.status !== "active" && cur.plan === "monthly") await ref.update({ status: "active", checkedAt: Date.now() });
-      return;
+    const sameSubscription = !!subscriptionId && cur.subscriptionId === subscriptionId;
+    // A refunded purchase stays refunded. Only a newer charge on the same subscription brings it back.
+    if (cur.revokedAt && (cur.paymentId === paymentId || sameSubscription) && !(sameSubscription && paidAt && paidAt > cur.revokedAt)) return;
+    if (!cur.revokedAt) {
+      // A working lifetime purchase is never replaced, and a repeat confirmation changes nothing.
+      if (cur.plan === "lifetime" && cur.status === "active") return;
+      if (cur.paymentId === paymentId) {
+        if (cur.status !== "active" && cur.plan === "monthly") await ref.update({ status: "active", checkedAt: Date.now() });
+        return;
+      }
     }
   }
   const doc: EntitlementDoc = {
@@ -93,8 +109,16 @@ export async function grantEntitlement(who: Who, plan: Plan, paymentId: string, 
   await ref.set(doc);
 }
 
+/** Marks matching purchases as ended. `refunded` also stops the same purchase from being granted again. */
+export async function endEntitlements(field: "paymentId" | "subscriptionId", value: string, refunded: boolean) {
+  const found = await db().collection("entitlements").where(field, "==", value).get();
+  for (const d of found.docs) await d.ref.update({ status: "inactive", checkedAt: Date.now(), ...(refunded ? { revokedAt: Date.now() } : {}) });
+  return found.docs.length;
+}
+
+/** One-time seats in use. A refunded seat is offered again. */
 export async function lifetimeSold() {
-  const agg = await db().collection("entitlements").where("plan", "==", "lifetime").count().get();
+  const agg = await db().collection("entitlements").where("plan", "==", "lifetime").where("status", "==", "active").count().get();
   return agg.data().count;
 }
 
@@ -127,7 +151,7 @@ export async function accessFor(who: Who | null): Promise<AccessInfo> {
   const offer = await currentOffer();
   if (!who) return { signedIn: false, active: false, offer };
   const e = await getEntitlement(who.email);
-  return { signedIn: true, email: who.email, active: e.active, plan: e.plan, licenseKey: e.licenseKey, offer };
+  return { signedIn: true, email: who.email, active: e.active, plan: e.plan, offer };
 }
 
 export function resetPriceCache() {

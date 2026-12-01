@@ -1,0 +1,64 @@
+/* The sticker dialog: one sticker large, with every option and the copy formats. */
+.sd-dialog{border:0;padding:0;border-radius:28px;width:min(900px,calc(100% - 24px));max-height:calc(100dvh - 24px);background:#fff;color:#2B2430;font-family:var(--f-dm),system-ui,sans-serif;box-shadow:0 40px 100px rgba(43,36,48,.35);overflow:auto}
+.sd-dialog,.sd-dialog *{box-sizing:border-box}
+.sd-dialog::backdrop{background:rgba(43,36,48,.5);backdrop-filter:blur(4px)}
+.sd-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:22px 24px 0}
+.sd-head h2{margin:0;font-family:var(--f-brico),sans-serif;font-weight:800;font-size:1.6rem;letter-spacing:-.02em}
+.sd-head p{margin:4px 0 0;color:#6E6470;font-size:.9rem}
+.sd-nav{display:flex;gap:6px;flex-shrink:0}
+.sd-nav button{width:36px;height:36px;border-radius:50%;border:0;background:#F4EBDD;color:#2B2430;font-size:1rem;cursor:pointer}
+.sd-nav button:disabled{opacity:.4;cursor:default}
+.sd-nav button:focus-visible,.sd-chips button:focus-visible,.sd-acts button:focus-visible,.sd-custom input:focus-visible{outline:3px solid #E8683A;outline-offset:2px}
+.sd-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;padding:20px 24px 26px;align-items:start}
+.sd-pv{display:flex;flex-direction:column;align-items:stretch;gap:10px;min-width:0}
+.sd-stage{width:100%;aspect-ratio:1;display:grid;place-items:center;padding:20px;border-radius:20px;background:#FFFDF9;background-image:linear-gradient(45deg,#F6EFE5 25%,transparent 25%,transparent 75%,#F6EFE5 75%),linear-gradient(45deg,#F6EFE5 25%,transparent 25%,transparent 75%,#F6EFE5 75%);background-size:20px 20px;background-position:0 0,10px 10px;border:1px solid #EBDDD0}
+.sd-stage svg{width:100%;height:100%;max-height:100%;display:block}
+.sd-pv small{font-family:ui-monospace,monospace;font-size:.78rem;color:#6E6470;text-align:center}
+.sd-ctl{display:flex;flex-direction:column;gap:18px;min-width:0}
+.sd-ctl .ctl{display:grid;grid-template-columns:84px minmax(0,1fr) auto;align-items:center;gap:12px}
+.sd-ctl .ctl>:nth-child(2):last-child{grid-column:2 / -1}
+.sd-ctl .range{width:100%;min-width:0}
+.sd-ctl .range-val{min-width:4ch;text-align:right}
+.sd-ctl .seg{justify-self:start}
+.sd-ctl .sws{max-width:100%;gap:10px}
+.sd-ctl .reset{align-self:flex-start;margin-top:-8px;padding:4px 0}
+.sd-rule{border:0;border-top:1px solid #EBDDD0;margin:2px 0;width:100%}
+.sd-size{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:start}
+.sd-size>.ctl-label{padding-top:9px}
+.sd-size>.sd-custom{grid-column:2}
+.sd-chips{display:flex;flex-wrap:wrap;gap:5px}
+.sd-chips button{border:1px solid #EBDDD0;background:#fff;border-radius:999px;padding:6px 10px;font:600 .85rem var(--f-dm),sans-serif;color:#2B2430;cursor:pointer;font-variant-numeric:tabular-nums}
+.sd-chips button.on{background:#2B2430;color:#fff;border-color:#2B2430}
+.sd-custom{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.85rem;color:#6E6470}
+.sd-custom input{width:92px;border:1px solid #EBDDD0;border-radius:10px;padding:8px 10px;font:600 .95rem var(--f-dm),sans-serif;color:#2B2430;background:#fff;font-variant-numeric:tabular-nums}
+.sd-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.sd-acts button{border:1.5px solid #2B2430;background:#fff;color:#2B2430;border-radius:999px;padding:12px 22px;font:700 .95rem var(--f-dm),sans-serif;cursor:pointer}
+.sd-acts button.primary{background:#2B2430;color:#fff}
+.sd-acts button:disabled{opacity:.6;cursor:progress}
+.sd-note{margin:-6px 0 0;min-height:1.3em;font-size:.88rem;color:#2E6B3F;font-weight:600}
+@media(max-width:720px){.sd-body{grid-template-columns:minmax(0,1fr)}.sd-stage{max-width:320px;margin:0 auto;width:100%}.sd-pv{align-items:stretch}.sd-ctl .ctl,.sd-size{grid-template-columns:72px minmax(0,1fr) auto}.sd-head{padding:18px 18px 0}.sd-body{padding:14px 18px 20px}}
+
+/* custom colour: the round rainbow swatch and the picker panel */
+.sd-ctl .ctl{position:relative}
+.sd-dialog .ic-sw{position:relative;display:inline-block;width:28px;height:28px;border-radius:50%;border:0;padding:0;cursor:pointer;box-shadow:0 0 0 1.5px #EBDDD0;flex:none}
+.sd-dialog .ic-sw.on{box-shadow:0 0 0 2px #fff,0 0 0 4px #2B2430}
+.sd-dialog .ic-sw:focus-visible{outline:3px solid #E8683A;outline-offset:3px}
+.sd-dialog .ic-sw.wheel{background:radial-gradient(circle at center,#fff 0,rgba(255,255,255,0) 68%),conic-gradient(from 90deg,#ff3b30,#ff9500,#ffee00,#34c759,#00d2ff,#3b54f0,#af52de,#ff2d92,#ff3b30);overflow:hidden}
+.sd-dialog .ic-sw.wheel.has::after{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #fff;pointer-events:none}
+.sd-dialog .ic-cp{position:absolute;left:96px;top:calc(100% + 8px);z-index:8;width:244px;padding:12px;background:#fff;border:1.5px solid #E7E3DE;border-radius:18px;box-shadow:0 18px 44px rgba(41,39,36,.22);display:flex;flex-direction:column;gap:12px}
+.sd-dialog .ic-cp-area{position:relative;height:148px;border-radius:12px;cursor:crosshair;touch-action:none;outline-offset:2px}
+.sd-dialog .ic-cp-dot{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.3);pointer-events:none}
+.sd-dialog .ic-cp-hue{-webkit-appearance:none;appearance:none;width:100%;height:14px;border-radius:999px;margin:0;background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);cursor:pointer}
+.sd-dialog .ic-cp-hue::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.3)}
+.sd-dialog .ic-cp-hue::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.45)}
+.sd-dialog .ic-cp-row{display:flex;align-items:center;gap:10px}
+.sd-dialog .ic-cp-eye{width:34px;height:34px;border:0;border-radius:10px;background:#F1EFEC;color:#292724;display:grid;place-items:center;cursor:pointer;flex:none}
+.sd-dialog .ic-cp-eye:hover{background:#E7E3DE}
+.sd-dialog .ic-cp-chip{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.18);flex:none}
+.sd-dialog .ic-cp-hex{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.sd-dialog .ic-cp-hex label{font:600 .72rem ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;color:#6D6964}
+.sd-dialog .ic-cp-hex input{width:100%;min-width:0;height:38px;border:1.5px solid #E7E3DE;border-radius:10px;padding:0 10px;font:600 .95rem ui-monospace,Menlo,monospace;color:#292724;text-transform:uppercase;background:#fff}
+.sd-dialog .ic-cp-hex input:focus{outline:0;border-color:#292724}
+.sd-dialog .ic-cp-hex input[aria-invalid=true]{border-color:#C0392B}
+.sd-dialog .ic-cp-err{margin:-4px 0 0;font-size:.8rem;font-weight:600;color:#C0392B}
+@media(max-width:720px){.sd-dialog .ic-cp{left:0}}

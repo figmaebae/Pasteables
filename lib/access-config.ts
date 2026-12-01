@@ -25,6 +25,5 @@ export interface AccessInfo {
   email?: string;
   active: boolean;
   plan?: Plan;
-  licenseKey?: string;
   offer: Offer;
 }
